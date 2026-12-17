@@ -26,3 +26,41 @@
 администратору. Ограничение запросов действует на IP-адрес соединения
 для всех маршрутов `/api/v1/`, по умолчанию 120 запросов в минутном окне.
 Дата поиска рейса интерпретируется по часовому поясу Минска.
+
+## Лабораторная №5
+
+В PowerShell выполните:
+
+```powershell
+Copy-Item .env.example .env
+docker compose up --build -d --wait
+docker compose ps
+python -X utf8 tools/check_deployment.py
+```
+
+Compose собирает API и производный образ PostgreSQL с SQL-скриптами
+инициализации. Объём `airport-db` сохраняет данные между запусками.
+API доступен на http://127.0.0.1:18084/api/v1/flights, Swagger UI — на
+http://127.0.0.1:18084/swagger, Mailpit — на http://127.0.0.1:18085.
+По умолчанию порты опубликованы только на локальном интерфейсе.
+
+Для воспроизведения проверки ограничения запросов задайте
+`$env:RATE_LIMIT = '4'`, пересоздайте API командой
+`docker compose up -d --force-recreate api` и выполните
+`python tools/check_deployment.py --rate`. Затем удалите переменную
+из окружения и пересоздайте API с обычным лимитом.
+
+Для публикации образа выполните вход в Docker Hub под учётной записью
+с правом записи и замените `<namespace>` в командах:
+
+```powershell
+docker tag airport-labs-api:local <namespace>/airport-labs-api:1.0
+docker push <namespace>/airport-labs-api:1.0
+```
+
+На внешнем хосте укажите опубликованный тег в `AIRPORT_IMAGE`,
+замените демонстрационные пароли и разместите API за HTTPS-прокси.
+PostgreSQL и Mailpit остаются в частной сети. После запуска проверьте
+`/health`, `/api/v1/flights` и `/swagger` по домену площадки. Лимит
+на стороне приложения считается по адресу непосредственного
+клиента, поэтому за прокси запросы используют общий лимит.
