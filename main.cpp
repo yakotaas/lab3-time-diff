@@ -2,6 +2,9 @@
 #include <vector>
 #include <limits>
 #include <algorithm>
+#include <fstream>
+#include <sstream>
+#include "airport.hpp"
 #include "httplib.h"
 #include <nlohmann/json.hpp>
 
@@ -35,6 +38,8 @@ void quickSort(std::vector<int>& arr, int low, int high) {
 
 int main() {
     httplib::Server server;
+    server.set_payload_max_length(1024 * 1024);
+    registerAirportRoutes(server);
 
     server.Post("/api/v1/vector/sort",
         [](const httplib::Request& req, httplib::Response& res) {
@@ -117,79 +122,18 @@ int main() {
         res.set_content(response.dump(4), "application/json");
     });
 
-    server.Get("/openapi.json",
+    server.Get("/openapi\\.(yaml|json)",
         [](const httplib::Request&, httplib::Response& res) {
-
-        const std::string spec = R"JSON(
-{
-    "openapi": "3.0.0",
-    "info": {
-        "title": "Airport Server API",
-        "version": "1.0.0",
-        "description": "API для сортировки одномерного массива целых чисел по возрастанию методом Quick Sort. Вариант 7."
-    },
-    "servers": [
-        {
-            "url": "http://localhost:8080"
-        }
-    ],
-    "paths": {
-        "/api/v1/vector/sort": {
-            "post": {
-                "summary": "Сортировка массива целых чисел",
-                "description": "Принимает массив целых чисел и сортирует его по возрастанию.",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "required": ["numbers"],
-                                "properties": {
-                                    "numbers": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "integer",
-                                            "format": "int32"
-                                        },
-                                        "example": [8, 3, 10, 1, 5]
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Массив успешно отсортирован",
-                        "content": {
-                            "application/json": {
-                                "example": {
-                                    "original": [8, 3, 10, 1, 5],
-                                    "sorted": [1, 3, 5, 8, 10]
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Некорректные входные данные",
-                        "content": {
-                            "application/json": {
-                                "example": {
-                                    "error": "All elements must be integers"
-                                }
-                            }
-                        }
-                    }
-                }
+            std::ifstream file(setting("OPENAPI_FILE", "openapi.yaml"), std::ios::binary);
+            if (!file) {
+                res.status = 500;
+                res.set_content(R"({"error":{"code":"SPEC_UNAVAILABLE","message":"OpenAPI file unavailable"}})", "application/json");
+                return;
             }
-        }
-    }
-}
-)JSON";
-
-        res.set_content(spec, "application/json");
-    });
+            std::ostringstream content;
+            content << file.rdbuf();
+            res.set_content(content.str(), "application/json; charset=utf-8");
+        });
 
     server.Get("/swagger",
         [](const httplib::Request&, httplib::Response& res) {
@@ -211,7 +155,7 @@ int main() {
 
     <script>
         SwaggerUIBundle({
-            url: "/openapi.json",
+            url: "/openapi.yaml",
             dom_id: "#swagger-ui"
         });
     </script>
@@ -222,13 +166,7 @@ int main() {
         res.set_content(html, "text/html; charset=utf-8");
     });
 
-    std::cout << "Airport Server is running at http://localhost:8080"
-              << std::endl;
-
-    std::cout << "Swagger UI: http://localhost:8080/swagger"
-              << std::endl;
-
-    server.listen("localhost", 8080);
-
-    return 0;
+    const int port = std::stoi(setting("PORT", "8080"));
+    std::cout << "Airport Server listening on port " << port << std::endl;
+    return server.listen(setting("BIND_HOST", "127.0.0.1"), port) ? 0 : 1;
 }

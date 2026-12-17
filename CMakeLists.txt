@@ -20,9 +20,15 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(httplib json)
 
-add_executable(AirportServer main.cpp)
+find_package(PostgreSQL REQUIRED)
+find_package(CURL REQUIRED)
+
+add_executable(AirportServer main.cpp airport.cpp)
+configure_file(openapi.yaml openapi.yaml COPYONLY)
 
 target_link_libraries(AirportServer PRIVATE
+    PostgreSQL::PostgreSQL
+    CURL::libcurl
     httplib::httplib
     nlohmann_json::nlohmann_json
 )
