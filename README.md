@@ -29,15 +29,6 @@
 
 ## Лабораторная №5
 
-В PowerShell выполните:
-
-```powershell
-Copy-Item .env.example .env
-docker compose up --build -d --wait
-docker compose ps
-python -X utf8 tools/check_deployment.py
-```
-
 Compose собирает API и производный образ PostgreSQL с SQL-скриптами
 инициализации. Объём `airport-db` сохраняет данные между запусками.
 API доступен на http://127.0.0.1:18084/api/v1/flights, Swagger UI — на
@@ -52,11 +43,6 @@ http://127.0.0.1:18084/swagger, Mailpit — на http://127.0.0.1:18085.
 
 Для публикации образа выполните вход в Docker Hub под учётной записью
 с правом записи и замените `<namespace>` в командах:
-
-```powershell
-docker tag airport-labs-api:local <namespace>/airport-labs-api:1.0
-docker push <namespace>/airport-labs-api:1.0
-```
 
 На внешнем хосте укажите опубликованный тег в `AIRPORT_IMAGE`,
 замените демонстрационные пароли и разместите API за HTTPS-прокси.
